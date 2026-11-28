@@ -13,8 +13,7 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                git url: 'https://github.com/Mveeresh20/Jenkins-Zero-To-Hero.git',
-                    branch: 'main'
+                checkout scm
             }
         }
 
@@ -38,6 +37,43 @@ pipeline {
                     docker push ${IMAGE_NAME}:${IMAGE_TAG}
                     docker logout
                     '''
+                }
+            }
+        }
+
+        stage('Checkout K8S manifest SCM') {
+            steps {
+                dir('manifests') {
+                    git credentialsId: 'github-credentials',
+                        url: 'https://github.com/Mveeresh20/todo-app-manifests.git',
+                        branch: 'main'
+                }
+            }
+        }
+
+        stage('Update K8S manifest & Push') {
+            steps {
+                dir('manifests') {
+                    withCredentials([gitUsernamePassword(
+                        credentialsId: 'github-credentials',
+                        gitToolName: 'Default'
+                    )]) {
+                        sh '''
+                        git config user.name "Jenkins"
+                        git config user.email "jenkins@example.com"
+
+                        sed -i "s|image: veeresh20/todo-app:.*|image: ${IMAGE_NAME}:${IMAGE_TAG}|" deploy.yaml
+
+                        cat deploy.yaml
+
+                        git add deploy.yaml
+
+                        if ! git diff --cached --quiet; then
+                            git commit -m "Update image to ${IMAGE_TAG}"
+                            git push origin main
+                        fi
+                        '''
+                    }
                 }
             }
         }
