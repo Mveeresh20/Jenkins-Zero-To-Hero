@@ -11,20 +11,15 @@ pipeline {
         stage('Checkout'){
            steps {
                  
-                url: 'https://github.com/Mveeresh20/Jenkins-Zero-To-Hero/tree/main/python-jenkins-argocd-k8s',
+                url: 'https://github.com/Mveeresh20/Jenkins-Zero-To-Hero.git',
                 branch: 'main'
            }
         }
 
         stage('Build Docker'){
-            steps{
-                script{
-                    sh '''
-                    echo 'Buid Docker Image'
-                    docker build -t todo-app:${BUILD_NUMBER} .
-                    '''
-                }
-            }
+            dir('python-jenkins-argocd-k8s') {
+    sh 'docker build -t todo-app:${BUILD_NUMBER} .'
+}
         }
 
         stage('Push the artifacts'){
